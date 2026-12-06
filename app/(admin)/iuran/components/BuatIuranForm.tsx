@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState, useActionState } from "react";
@@ -33,7 +34,7 @@ export function BuatIuranForm({ embedded = false, onSuccess, onCancel }: BuatIur
   const [name, setName] = useState("");
   const [amount, setAmount] = useState<number>(20_000);
 
-  const [sasaran] = useState<string>("semua");
+  const [sasaran, setSasaran] = useState<string>("semua");
   const [selectedBlocks, setSelectedBlocks] = useState<string[]>(["Blok A", "Blok B"]);
   const [frekuensiType, setFrekuensiType] = useState<FrekuensiType>("setiap_bulan");
   const [frekuensiDetail, setFrekuensiDetail] = useState("3 Bulan Sekali");
@@ -55,7 +56,6 @@ export function BuatIuranForm({ embedded = false, onSuccess, onCancel }: BuatIur
     <form action={formAction} className="space-y-6">
       <input type="hidden" name="embedded" value={embedded ? "true" : "false"} />
       <input type="hidden" name="scheme" value="flat" />
-      <input type="hidden" name="sasaran" value={sasaran} />
       <input type="hidden" name="selectedBlocks" value={JSON.stringify(selectedBlocks)} />
       <input type="hidden" name="frekuensiType" value={frekuensiType} />
 
@@ -126,22 +126,32 @@ export function BuatIuranForm({ embedded = false, onSuccess, onCancel }: BuatIur
 
         <div className="space-y-3">
           <ChoiceGroup
-          name="sasaran"
-          legend="Sasaran Unit Penghuni"
-          variant="card"
-          required
-          defaultValue="semua"
-          columnsClassName="sm:grid-cols-3"
-          options={[
-            { value: "semua", label: "SEMUA WARGA", description: "Seluruh penghuni terdaftar" },
-            { value: "dihuni", label: "UNIT DIHUNI", description: "Penghuni rumah aktif" },
-            { value: "blok", label: "PILIH BLOK", description: selectedBlocks.length > 0 ? `Blok ${selectedBlocks.join(", ")}` : "Pilihan kavling tertentu" },
-          ]}
-        />
+            name="sasaran"
+            legend="Sasaran Unit Penghuni"
+            variant="card"
+            required
+            defaultValue="semua"
+            value={sasaran}
+            onChange={setSasaran}
+            columnsClassName="sm:grid-cols-3"
+            options={[
+              { value: "semua", label: "SEMUA WARGA", description: "Seluruh penghuni terdaftar" },
+              { value: "dihuni", label: "UNIT DIHUNI", description: "Penghuni rumah aktif" },
+              {
+                value: "blok",
+                label: "PILIH BLOK",
+                description: selectedBlocks.length > 0
+                  ? `Blok ${selectedBlocks.join(", ")}`
+                  : "Pilihan kavling tertentu",
+              },
+            ]}
+          />
 
           {sasaran === "blok" && (
             <div className="mt-3 rounded-xl border border-indigo-100 bg-indigo-50/40 p-4 space-y-2">
-              <p className="text-xs font-semibold text-ink">Pilih Blok Sasaran (Bisa lebih dari satu):</p>
+              <p className="text-xs font-semibold text-ink">
+                Pilih Blok Sasaran (Bisa lebih dari satu):
+              </p>
               <div className="flex flex-wrap gap-2">
                 {BLOCKS.map((block) => {
                   const isSelected = selectedBlocks.includes(block);
@@ -200,7 +210,9 @@ export function BuatIuranForm({ embedded = false, onSuccess, onCancel }: BuatIur
                 onClick={() => setAmount(preset)}
                 className={cn(
                   "cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
-                  amount === preset ? "border-primary bg-indigo-50 text-primary" : "border-line text-muted hover:border-slate-300",
+                  amount === preset
+                    ? "border-primary bg-indigo-50 text-primary"
+                    : "border-line text-muted hover:border-slate-300",
                 )}
               >
                 {formatRupiah(preset)}
@@ -245,10 +257,9 @@ export function BuatIuranForm({ embedded = false, onSuccess, onCancel }: BuatIur
 
       <FormSection marker="2" title="Jadwal & Batas Jatuh Tempo">
         <div className="grid gap-4 sm:grid-cols-3">
-          
           <div className="relative space-y-2">
             <label className="text-xs font-semibold text-ink">Frekuensi Tagihan</label>
-            
+
             <div className="relative">
               <input
                 type="text"

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState, useActionState } from "react";
@@ -6,6 +7,7 @@ import {
   ArrowLeft,
   Calendar,
   ChevronRight,
+  ChevronDown,
   Clock,
   Megaphone,
   Radio,
@@ -22,6 +24,7 @@ import { createAnnouncementAction } from "@/app/(admin)/pengumuman/buat/action";
 import { cn } from "@/lib/cn";
 
 const TITLE_LIMIT = 120;
+const BLOCK_OPTIONS = ["A", "B", "C", "D", "E"];
 
 interface BuatPengumumanFormProps {
   embedded?: boolean;
@@ -41,6 +44,8 @@ export function BuatPengumumanForm({ embedded = false, onSuccess, onCancel }: Bu
   const [tanggal, setTanggal] = useState("");
   const [jam, setJam] = useState("");
   const [targetWarga, setTargetWarga] = useState("seluruh");
+  const [selectedBlocks, setSelectedBlocks] = useState<string[]>([]);
+  const [isBlockDropdownOpen, setIsBlockDropdownOpen] = useState(false);
 
   useEffect(() => {
     if (state?.success && onSuccess) {
@@ -200,7 +205,7 @@ export function BuatPengumumanForm({ embedded = false, onSuccess, onCancel }: Bu
                 tag: "Biasa",
                 tagColor: "bg-slate-100 text-slate-600",
                 title: "Info Rutin",
-                desc: "Update santai berkala",
+                desc: "Update santai berkala kepada warga",
               },
               {
                 id: "agenda",
@@ -221,7 +226,7 @@ export function BuatPengumumanForm({ embedded = false, onSuccess, onCancel }: Bu
                 tag: "Darurat",
                 tagColor: "bg-[#b91c1c] text-white",
                 title: "Segera & Kritis",
-                desc: "Notifikasi push instan",
+                desc: "Notifikasi darurat push instan",
               },
             ].map((item) => {
               const isSelected = urgensi === item.id;
@@ -359,6 +364,12 @@ export function BuatPengumumanForm({ embedded = false, onSuccess, onCancel }: Bu
         <p className="text-xs font-bold text-slate-800 pt-1">Lingkup Warga Penerima:</p>
 
         <input type="hidden" name="target_warga" value={targetWarga} />
+        <input
+          type="hidden"
+          name="selectedBlocks"
+          value={JSON.stringify(selectedBlocks)}
+        />
+
         <div className="space-y-3">
           {[
             {
@@ -403,6 +414,78 @@ export function BuatPengumumanForm({ embedded = false, onSuccess, onCancel }: Bu
             );
           })}
         </div>
+
+        {targetWarga === "blok_tertentu" && (
+          <div className="space-y-2 pl-7">
+            <label className="text-xs font-bold text-slate-800">
+              Pilih Blok Tujuan:
+            </label>
+
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setIsBlockDropdownOpen(!isBlockDropdownOpen)}
+                className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-[#f8fafc] px-4 py-3 text-xs text-slate-700 hover:border-primary"
+              >
+                <span>
+                  {selectedBlocks.length > 0
+                    ? `Blok ${selectedBlocks.join(", ")}`
+                    : "Pilih blok warga"}
+                </span>
+
+                <ChevronDown
+                  className={cn(
+                    "size-4 transition-transform",
+                    isBlockDropdownOpen && "rotate-180"
+                  )}
+                />
+              </button>
+
+              {isBlockDropdownOpen && (
+                <div className="absolute z-20 mt-2 w-full rounded-xl border border-slate-200 bg-white p-3 shadow-lg">
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {BLOCK_OPTIONS.map((block) => (
+                      <label
+                        key={block}
+                        className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-xs text-slate-700 hover:bg-indigo-50"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={selectedBlocks.includes(block)}
+                          onChange={(e) => {
+                            setSelectedBlocks((current) =>
+                              e.target.checked
+                                ? [...current, block]
+                                : current.filter((item) => item !== block)
+                            );
+                          }}
+                          className="size-4 accent-[#090580]"
+                        />
+                        Blok {block}
+                      </label>
+                    ))}
+                  </div>
+
+                  <div className="mt-3 flex justify-end border-t border-slate-100 pt-3">
+                    <button
+                      type="button"
+                      onClick={() => setIsBlockDropdownOpen(false)}
+                      className="rounded-lg bg-[#090580] px-4 py-2 text-xs font-semibold text-white hover:bg-[#070468]"
+                    >
+                      Selesai
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {selectedBlocks.length > 0 && (
+              <p className="text-[11px] text-slate-500">
+                Blok terpilih: {selectedBlocks.join(", ")}
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Bottom Bar: Action buttons */}
