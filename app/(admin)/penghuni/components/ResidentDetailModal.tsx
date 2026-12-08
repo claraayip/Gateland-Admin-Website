@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { CircleCheck, Mail, Phone } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
@@ -29,6 +29,16 @@ function Panel({ title, aside, children }: { title: string; aside?: string; chil
 export function ResidentDetailModal({ resident, onClose }: ResidentDetailModalProps) {
   const detail = resident?.detail;
   const verified = resident?.status === "aktif";
+  // siapin url foto dr folder uploads backend + fallback inisial kalo gagal load
+  const [failedPhotoUrl, setFailedPhotoUrl] = useState<string | null>(null);
+  const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
+  const rawPhoto = detail?.photoUrl?.trim() || null;
+  const resolvedPhotoUrl = rawPhoto
+    ? rawPhoto.startsWith("/uploads/")
+      ? `${apiBase}${rawPhoto}`
+      : rawPhoto
+    : null;
+  const showPhoto = Boolean(resolvedPhotoUrl && failedPhotoUrl !== resolvedPhotoUrl);
 
   return (
     <Modal
@@ -50,10 +60,11 @@ export function ResidentDetailModal({ resident, onClose }: ResidentDetailModalPr
       {resident && (
         <div className="space-y-4">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-            {detail?.photoUrl ? (
+            {showPhoto && resolvedPhotoUrl ? (
               <img
-                src={detail.photoUrl}
+                src={resolvedPhotoUrl}
                 alt={`Foto ${resident.name}`}
+                onError={() => setFailedPhotoUrl(resolvedPhotoUrl)}
                 className="size-14 shrink-0 rounded-full border border-line object-cover"
               />
             ) : (

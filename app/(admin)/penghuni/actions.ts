@@ -1,6 +1,7 @@
 'use server'
 
 import { apiFetch } from "@/lib/api";
+import { invalidateCacheByPrefix } from "@/lib/cache";
 import { revalidatePath } from "next/cache";
 
 export async function addResidentAction(payload: {
@@ -35,6 +36,8 @@ export async function addResidentAction(payload: {
       return { success: false, error: res.error };
     }
 
+    invalidateCacheByPrefix("penghuni:");
+    invalidateCacheByPrefix("dashboard:");
     revalidatePath("/penghuni");
     revalidatePath("/dashboard");
     return { success: true, data: res.data };
@@ -55,6 +58,8 @@ export async function verifyResidentAction(userId: number, isVerified = true) {
       return { success: false, error: res.error };
     }
 
+    invalidateCacheByPrefix("penghuni:");
+    invalidateCacheByPrefix("dashboard:");
     revalidatePath("/penghuni");
     revalidatePath("/dashboard");
     return { success: true, data: res.data };
@@ -63,4 +68,3 @@ export async function verifyResidentAction(userId: number, isVerified = true) {
     return { success: false, error: msg };
   }
 }
-

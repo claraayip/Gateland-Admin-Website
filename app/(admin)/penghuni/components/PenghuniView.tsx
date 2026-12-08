@@ -1,17 +1,16 @@
 "use client";
 
-<<<<<<< Updated upstream
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowDownAZ,
   ArrowUpZA,
-  Calendar,
   CircleCheck,
   Clock,
   Download,
   Mail,
   Phone,
+  RefreshCw,
   Search,
   UserPlus,
   Users,
@@ -26,28 +25,25 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Table, type Column } from "@/components/ui/Table";
 import { AddResidentModal } from "./AddResidentModal";
 import { ResidentDetailModal } from "./ResidentDetailModal";
+import { useAsyncData } from "@/hooks/useAsyncData";
+import { useFilter } from "@/hooks/useFilter";
+import { invalidateCacheByPrefix } from "@/lib/cache";
 import { getInitials } from "@/lib/format";
 import { downloadExcelFile } from "@/lib/export";
 import type { PaymentState, Resident } from "@/lib/types";
 import { cn } from "@/lib/cn";
 import { addResidentAction, verifyResidentAction } from "../actions";
-=======
-import React, { useCallback, useMemo, useState } from "react";
-import { useAsyncData } from "@/hooks/useAsyncData";
-import { useFilter } from "@/hooks/useFilter";
-import { invalidateCacheByPrefix } from "@/lib/cache";
-import type { Resident } from "@/lib/types";
-import { AddResidentModal } from "./AddResidentModal";
-import { ResidentDetailModal } from "./ResidentDetailModal";
->>>>>>> Stashed changes
 
 interface PenghuniViewProps {
-  initialResidents?: Resident[];
+  initialResidents: Resident[];
+  totalAll: number;
+  unitOptions: { value: string; label: string }[];
+  period: string;
 }
 
-type ResidentFilterType = "all" | "unverified";
+type ResidentFilterType = "semua" | "verifikasi";
+type SortDirection = "asc" | "desc" | null;
 
-<<<<<<< Updated upstream
 const paymentPill: Record<PaymentState, { className: string; icon: LucideIcon }> = {
   lunas: { className: "bg-emerald-50 text-emerald-700", icon: CircleCheck },
   belum_lunas: { className: "bg-red-50 text-red-700", icon: Clock },
@@ -55,12 +51,25 @@ const paymentPill: Record<PaymentState, { className: string; icon: LucideIcon }>
   belum_ada_tagihan: { className: "bg-slate-100 text-slate-700", icon: Wallet },
 };
 
+async function fetchResidentsFromInternalApi(signal: AbortSignal): Promise<Resident[]> {
+  const response = await fetch("/api/internal/penghuni?refresh=true", {
+    method: "GET",
+    signal,
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    const errBody = (await response.json().catch(() => ({}))) as {
+      message?: string;
+    };
+    throw new Error(errBody.message ?? "Gagal memuat data penghuni.");
+  }
+
+  return (await response.json()) as Resident[];
+}
+
 export function PenghuniView({ initialResidents, totalAll, unitOptions, period }: PenghuniViewProps) {
   const router = useRouter();
-  const [residents, setResidents] = useState(initialResidents);
-  const [prevInitial, setPrevInitial] = useState(initialResidents);
-  const [filter, setFilter] = useState<Filter>("semua");
-  const [query, setQuery] = useState("");
   const [sortDirection, setSortDirection] = useState<SortDirection>(null);
 
   const [addOpen, setAddOpen] = useState(false);
@@ -70,12 +79,28 @@ export function PenghuniView({ initialResidents, totalAll, unitOptions, period }
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
-  if (initialResidents !== prevInitial) {
-    setPrevInitial(initialResidents);
-    setResidents(initialResidents);
-  }
+  const fetcher = useCallback(
+    (signal: AbortSignal) => fetchResidentsFromInternalApi(signal),
+    [],
+  );
 
-  // Polling periodik agar warga yang baru registrasi di aplikasi mobile langsung tampil di web admin
+  const {
+    data: residentsData,
+    status,
+    error,
+    isLoading,
+    refetch,
+    setData: setResidentsData,
+  } = useAsyncData<Resident[]>(fetcher, {
+    initialData: initialResidents,
+  });
+
+  // sinkronkan ulang data kalau server component ngirim prop baru
+  useEffect(() => {
+    setResidentsData(initialResidents);
+  }, [initialResidents, setResidentsData]);
+
+  // polling periodik agar warga yang baru registrasi di aplikasi mobile langsung tampil di web admin
   useEffect(() => {
     if (addOpen || selectedId !== null) return;
     const timer = setInterval(() => {
@@ -84,33 +109,66 @@ export function PenghuniView({ initialResidents, totalAll, unitOptions, period }
     return () => clearInterval(timer);
   }, [addOpen, selectedId, router]);
 
-  const pendingVerification = residents.filter((resident) => resident.status === "baru_registrasi").length;
-  const selected = residents.find((resident) => resident.id === selectedId) ?? null;
+  const residents = useMemo(() => residentsData ?? [], [residentsData]);
+  const pendingVerification = useMemo(
+    () => residents.filter((resident) => resident.status === "baru_registrasi").length,
+    [residents],
+  );
+  const selected = useMemo(
+    () => residents.find((resident) => resident.id === selectedId) ?? null,
+    [residents, selectedId],
+  );
 
-  const visible = useMemo(() => {
-    const keyword = query.trim().toLowerCase();
-    const filtered = residents.filter((resident) => {
-      if (filter === "verifikasi" && resident.status !== "baru_registrasi") return false;
-      if (!keyword) return true;
-      return [
-        resident.name,
-        resident.email ?? resident.detail?.email ?? "",
-        resident.phone,
-        resident.block,
-        resident.number,
-        resident.detail?.address ?? "",
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(keyword);
-    });
-    if (!sortDirection) return filtered;
+  const sortedResidents = useMemo(() => {
+    if (!sortDirection) return residents;
     const factor = sortDirection === "asc" ? 1 : -1;
-    return [...filtered].sort(
+    return [...residents].sort(
       (a, b) =>
         `${a.block} ${a.number}`.localeCompare(`${b.block} ${b.number}`, "id", { numeric: true }) * factor,
     );
-  }, [residents, filter, query, sortDirection]);
+  }, [residents, sortDirection]);
+
+  const searchPredicate = useCallback((resident: Resident, keyword: string) => {
+    return [
+      resident.name,
+      resident.email ?? resident.detail?.email ?? "",
+      resident.phone,
+      resident.block,
+      resident.number,
+      resident.detail?.address ?? "",
+    ]
+      .join(" ")
+      .toLowerCase()
+      .includes(keyword);
+  }, []);
+
+  const filterPredicate = useCallback(
+    (resident: Resident, activeFilter: ResidentFilterType) => {
+      if (activeFilter === "verifikasi") {
+        return resident.status === "baru_registrasi";
+      }
+      return true;
+    },
+    [],
+  );
+
+  const {
+    searchQuery,
+    setSearchQuery,
+    activeFilter,
+    setActiveFilter,
+    filteredItems: visible,
+  } = useFilter<Resident, ResidentFilterType>({
+    items: sortedResidents,
+    initialFilter: "semua",
+    searchPredicate,
+    filterPredicate,
+  });
+
+  const handleRefresh = useCallback(async () => {
+    invalidateCacheByPrefix("penghuni:");
+    await refetch();
+  }, [refetch]);
 
   async function handleAdd(form: FormData) {
     const text = (key: string) => String(form.get(key) ?? "").trim();
@@ -156,7 +214,8 @@ export function PenghuniView({ initialResidents, totalAll, unitOptions, period }
       payment: { state: "belum_ada_tagihan", label: "Tagihan Rp 0" },
     };
 
-    setResidents((list) => [created, ...list]);
+    invalidateCacheByPrefix("penghuni:");
+    setResidentsData((list) => [created, ...(list ?? [])]);
     setAddOpen(false);
     setNotice({
       type: "success",
@@ -180,14 +239,50 @@ export function PenghuniView({ initialResidents, totalAll, unitOptions, period }
       }
     }
 
-    setResidents((list) =>
-      list.map((item) => (item.id === resident.id ? { ...item, status: "aktif" } : item)),
+    invalidateCacheByPrefix("penghuni:");
+    setResidentsData((list) =>
+      (list ?? []).map((item) => (item.id === resident.id ? { ...item, status: "aktif" } : item)),
     );
     setNotice({
       type: "success",
       text: `Akun ${resident.name} berhasil diverifikasi.`,
     });
     router.refresh();
+  }
+
+  function handleExportExcel() {
+    const headers = [
+      "No",
+      "Nama Lengkap",
+      "Email",
+      "No. WhatsApp",
+      "Blok / Unit",
+      "Keterangan Unit",
+      "Anggota Keluarga",
+      "Status Akun",
+      "Status Pembayaran",
+    ];
+    const rows = visible.map((r, index) => [
+      index + 1,
+      r.name,
+      r.email || r.detail?.email || "-",
+      r.phone,
+      r.block,
+      r.number,
+      `${r.memberCount} jiwa (${r.memberSummary})`,
+      r.status === "aktif" ? "Aktif / Terverifikasi" : "Menunggu Verifikasi",
+      r.payment.label,
+    ]);
+    downloadExcelFile(
+      `Data_Penghuni_Cluster_GateLand_${period.replace(/\s+/g, "_")}.xls`,
+      `Daftar Penghuni Cluster GateLand (${period})`,
+      headers,
+      rows,
+    );
+    setNotice({
+      type: "success",
+      text: `Data ${visible.length} penghuni berhasil diekspor ke format Excel (.xls).`,
+    });
   }
 
   const columns: Column<Resident>[] = [
@@ -276,168 +371,11 @@ export function PenghuniView({ initialResidents, totalAll, unitOptions, period }
         ) : null,
     },
   ];
-=======
-async function fetchResidentsFromInternalApi(
-  signal: AbortSignal
-): Promise<Resident[]> {
-  const response = await fetch("/api/internal/penghuni", {
-    method: "GET",
-    signal,
-    cache: "no-store",
-  });
 
-  if (!response.ok) {
-    const errBody = (await response.json().catch(() => ({}))) as {
-      message?: string;
-    };
-    throw new Error(errBody.message ?? "Gagal memuat data penghuni.");
-  }
-
-  return (await response.json()) as Resident[];
-}
-
-export function PenghuniView({ initialResidents }: PenghuniViewProps) {
-  const [isAddOpen, setIsAddOpen] = useState(false);
-  const [selectedResident, setSelectedResident] = useState<Resident | null>(
-    null
-  );
-  const [verifyingId, setVerifyingId] = useState<string | null>(null);
-  const [mutationError, setMutationError] = useState<string | null>(null);
->>>>>>> Stashed changes
-
-  const fetcher = useCallback(
-    (signal: AbortSignal) => fetchResidentsFromInternalApi(signal),
-    []
-  );
-
-  const {
-    data: residentsData,
-    status,
-    error,
-    isLoading,
-    refetch,
-  } = useAsyncData<Resident[]>(fetcher, {
-    initialData: initialResidents,
-  });
-
-  const sortedResidents = useMemo(() => {
-    const list = residentsData ?? [];
-    return [...list].sort((a, b) => {
-      const blockCompare = a.block.localeCompare(b.block, "id", {
-        numeric: true,
-      });
-      if (blockCompare !== 0) return blockCompare;
-      return a.houseNumber.localeCompare(b.houseNumber, "id", {
-        numeric: true,
-      });
-    });
-  }, [residentsData]);
-
-  const searchPredicate = useCallback((resident: Resident, query: string) => {
-    const houseCode = `${resident.block}${resident.houseNumber}`.toLowerCase();
-    return (
-      resident.name.toLowerCase().includes(query) ||
-      resident.whatsapp.toLowerCase().includes(query) ||
-      resident.block.toLowerCase().includes(query) ||
-      resident.houseNumber.toLowerCase().includes(query) ||
-      houseCode.includes(query)
-    );
-  }, []);
-
-  const filterPredicate = useCallback(
-    (resident: Resident, activeFilter: ResidentFilterType) => {
-      if (activeFilter === "unverified") {
-        return !resident.isVerified;
-      }
-      return true;
-    },
-    []
-  );
-
-  const {
-    searchQuery,
-    setSearchQuery,
-    activeFilter,
-    setActiveFilter,
-    filteredItems: filteredResidents,
-  } = useFilter<Resident, ResidentFilterType>({
-    items: sortedResidents,
-    initialFilter: "all",
-    searchPredicate,
-    filterPredicate,
-  });
-
-  const handleRefresh = useCallback(async () => {
-    invalidateCacheByPrefix("penghuni:");
-    await refetch();
-  }, [refetch]);
-
-  const handleVerifyResident = async (residentId: string) => {
-    setVerifyingId(residentId);
-    setMutationError(null);
-
-    try {
-      const response = await fetch("/api/internal/penghuni", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ residentId }),
-      });
-
-      if (!response.ok) {
-        const errBody = (await response.json().catch(() => ({}))) as {
-          message?: string;
-        };
-        throw new Error(errBody.message ?? "Gagal memverifikasi penghuni.");
-      }
-
-      await handleRefresh();
-    } catch (err) {
-      setMutationError(
-        err instanceof Error ? err.message : "Terjadi kesalahan saat verifikasi."
-      );
-    } finally {
-      setVerifyingId(null);
-    }
-  };
-
-  function handleExportExcel() {
-    const headers = [
-      "No",
-      "Nama Lengkap",
-      "Email",
-      "No. WhatsApp",
-      "Blok / Unit",
-      "Keterangan Unit",
-      "Anggota Keluarga",
-      "Status Akun",
-      "Status Pembayaran",
-    ];
-    const rows = visible.map((r, index) => [
-      index + 1,
-      r.name,
-      r.email || r.detail?.email || "-",
-      r.phone,
-      r.block,
-      r.number,
-      `${r.memberCount} jiwa (${r.memberSummary})`,
-      r.status === "aktif" ? "Aktif / Terverifikasi" : "Menunggu Verifikasi",
-      r.payment.label,
-    ]);
-    downloadExcelFile(
-      `Data_Penghuni_Cluster_GateLand_${period.replace(/\s+/g, "_")}.xls`,
-      `Daftar Penghuni Cluster GateLand (${period})`,
-      headers,
-      rows,
-    );
-    setNotice({
-      type: "success",
-      text: `Data ${visible.length} penghuni berhasil diekspor ke format Excel (.xls).`,
-    });
-  }
+  const totalCount = residents.length || totalAll;
 
   return (
     <div className="space-y-6">
-<<<<<<< Updated upstream
       <PageHeader
         eyebrow={
           <>
@@ -449,6 +387,15 @@ export function PenghuniView({ initialResidents }: PenghuniViewProps) {
         description="Kelola direktori warga, status kependudukan dan pembayaran, verifikasi akun registrasi, dan akses administrasi Cluster GateLand."
         actions={
           <>
+            <Button
+              variant="outline"
+              onClick={() => void handleRefresh()}
+              disabled={isLoading}
+              className="no-print"
+            >
+              <RefreshCw className={cn("size-4", isLoading && "animate-spin")} aria-hidden="true" />
+              {isLoading ? "Memuat..." : "Muat Ulang"}
+            </Button>
             <Button variant="outline" onClick={handleExportExcel} className="no-print">
               <Download className="size-4" aria-hidden="true" /> Ekspor Data (Excel)
             </Button>
@@ -477,80 +424,52 @@ export function PenghuniView({ initialResidents }: PenghuniViewProps) {
           {notice.text}
           <button type="button" onClick={() => setNotice(null)} className="cursor-pointer font-semibold underline">
             Tutup
-=======
-      {/* Header & Tombol Aksi */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900">Data Penghuni</h1>
-          <p className="text-sm text-slate-500">
-            Kelola direktori warga, unit rumah, dan verifikasi akun aplikasi
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => void handleRefresh()}
-            disabled={isLoading}
-            className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-          >
-            {isLoading ? "Memuat..." : "Muat Ulang"}
->>>>>>> Stashed changes
           </button>
-          <button
-            type="button"
-            onClick={() => setIsAddOpen(true)}
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
-          >
-            + Tambah Penghuni
-          </button>
-        </div>
-      </div>
-
-      {/* Filter & Pencarian */}
-      <div className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setActiveFilter("all")}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-              activeFilter === "all"
-                ? "bg-blue-600 text-white"
-                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-            }`}
-          >
-            Semua Penghuni ({sortedResidents.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveFilter("unverified")}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-              activeFilter === "unverified"
-                ? "bg-amber-600 text-white"
-                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-            }`}
-          >
-            Perlu Verifikasi (
-            {sortedResidents.filter((r) => !r.isVerified).length})
-          </button>
-        </div>
-
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Cari nama, WhatsApp, blok, atau no. rumah..."
-          className="w-full rounded-lg border border-slate-200 px-3.5 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none sm:w-72"
-        />
-      </div>
-
-      {mutationError && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {mutationError}
-        </div>
+        </p>
       )}
 
-      {/* State: Loading */}
+      {/* filter & pencarian pakai debounce */}
+      <div className="flex flex-col justify-between gap-3 rounded-2xl border border-line bg-white p-4 sm:flex-row sm:items-center">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveFilter("semua")}
+            className={cn(
+              "cursor-pointer rounded-xl px-3.5 py-2 text-xs font-semibold transition",
+              activeFilter === "semua"
+                ? "bg-primary text-white"
+                : "bg-slate-100 text-slate-600 hover:bg-slate-200",
+            )}
+          >
+            Semua Penghuni ({totalCount})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveFilter("verifikasi")}
+            className={cn(
+              "cursor-pointer rounded-xl px-3.5 py-2 text-xs font-semibold transition",
+              activeFilter === "verifikasi"
+                ? "bg-amber-600 text-white"
+                : "bg-slate-100 text-slate-600 hover:bg-slate-200",
+            )}
+          >
+            Perlu Verifikasi ({pendingVerification})
+          </button>
+        </div>
+
+        <label className="relative w-full sm:w-80">
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Cari nama, WhatsApp, blok, atau unit..."
+            className="w-full rounded-xl border border-line bg-white py-2 pr-3.5 pl-10 text-xs text-ink placeholder:text-muted focus:border-primary focus:outline-none"
+          />
+        </label>
+      </div>
+
+      {/* state conditional: loading */}
       {status === "loading" && (
         <div className="space-y-3">
           {[1, 2, 3, 4].map((row) => (
@@ -562,135 +481,66 @@ export function PenghuniView({ initialResidents }: PenghuniViewProps) {
         </div>
       )}
 
-<<<<<<< Updated upstream
-      <Card>
-        <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-          <div className="flex flex-wrap items-center gap-3">
-            <h2 className="text-base font-bold text-ink">Daftar Penghuni GateLand</h2>
-            <Badge tone="purple">
-              Menampilkan {visible.length} dari {totalAll} Penghuni
-            </Badge>
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setSortDirection((current) => (current === "asc" ? "desc" : "asc"))}
-=======
-      {/* State: Error */}
+      {/* state conditional: error */}
       {status === "error" && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-center">
+        <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
           <p className="text-sm font-medium text-red-700">
             {error ?? "Gagal memuat data penghuni."}
           </p>
-          <button
-            type="button"
+          <Button
+            size="sm"
+            variant="outline"
             onClick={() => void handleRefresh()}
-            className="mt-3 rounded-lg bg-red-600 px-4 py-2 text-xs font-medium text-white hover:bg-red-700"
->>>>>>> Stashed changes
+            className="mt-3"
           >
             Coba Lagi
-          </button>
+          </Button>
         </div>
       )}
 
-      {/* State: Empty */}
+      {/* state conditional: empty */}
       {status === "empty" && (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
           <p className="text-sm font-medium text-slate-700">
             Belum ada data penghuni yang terdaftar.
           </p>
         </div>
       )}
 
-      {/* State: Success */}
+      {/* state conditional: success */}
       {status === "success" && (
-        <>
-          {filteredResidents.length === 0 ? (
-            <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-              Tidak ditemukan penghuni yang cocok dengan filter atau kata kunci.
+        <Card>
+          <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 className="text-base font-bold text-ink">Daftar Penghuni GateLand</h2>
+              <Badge tone="purple">
+                Menampilkan {visible.length} dari {totalCount} Penghuni
+              </Badge>
             </div>
-          ) : (
-            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-              <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-                <thead className="bg-slate-50 text-xs font-semibold uppercase text-slate-500">
-                  <tr>
-                    <th className="px-4 py-3">Unit</th>
-                    <th className="px-4 py-3">Nama Penghuni</th>
-                    <th className="px-4 py-3">WhatsApp</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredResidents.map((resident) => (
-                    <tr key={resident.id} className="hover:bg-slate-50">
-                      <td className="px-4 py-3 font-medium text-slate-900">
-                        Blok {resident.block} No. {resident.houseNumber}
-                      </td>
-                      <td className="px-4 py-3 text-slate-800">
-                        {resident.name}
-                      </td>
-                      <td className="px-4 py-3 text-slate-600">
-                        {resident.whatsapp}
-                      </td>
-                      <td className="px-4 py-3">
-                        {resident.isVerified ? (
-                          <span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
-                            Terverifikasi
-                          </span>
-                        ) : (
-                          <span className="inline-flex rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">
-                            Menunggu Verifikasi
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="inline-flex items-center gap-2">
-                          {!resident.isVerified && (
-                            <button
-                              type="button"
-                              disabled={verifyingId === resident.id}
-                              onClick={() =>
-                                void handleVerifyResident(resident.id)
-                              }
-                              className="rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
-                            >
-                              {verifyingId === resident.id
-                                ? "Memproses..."
-                                : "Verifikasi"}
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => setSelectedResident(resident)}
-                            className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
-                          >
-                            Detail
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setSortDirection((current) => (current === "asc" ? "desc" : "asc"))}
+            >
+              {sortDirection === "desc" ? (
+                <ArrowUpZA className="size-4" aria-hidden="true" />
+              ) : (
+                <ArrowDownAZ className="size-4" aria-hidden="true" />
+              )}
+              Urutkan Unit
+            </Button>
+          </div>
+
+          <Table
+            columns={columns}
+            rows={visible}
+            getRowKey={(resident) => resident.id}
+            caption="Daftar penghuni Cluster GateLand"
+            emptyMessage="Tidak ditemukan penghuni yang cocok dengan filter atau kata kunci."
+          />
+        </Card>
       )}
 
-      {/* Modal Tambah & Detail */}
-      {isAddOpen && (
-        <AddResidentModal
-          isOpen={isAddOpen}
-          onClose={() => setIsAddOpen(false)}
-          onSuccess={async () => {
-            setIsAddOpen(false);
-            await handleRefresh();
-          }}
-        />
-      )}
-
-<<<<<<< Updated upstream
       <AddResidentModal
         open={addOpen}
         onClose={() => {
@@ -703,15 +553,6 @@ export function PenghuniView({ initialResidents }: PenghuniViewProps) {
         submitting={isAdding}
       />
       <ResidentDetailModal resident={selected} onClose={() => setSelectedId(null)} />
-=======
-      {selectedResident && (
-        <ResidentDetailModal
-          resident={selectedResident}
-          isOpen={Boolean(selectedResident)}
-          onClose={() => setSelectedResident(null)}
-        />
-      )}
->>>>>>> Stashed changes
     </div>
   );
 }
