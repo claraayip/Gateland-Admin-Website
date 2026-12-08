@@ -72,6 +72,11 @@ export const budgetItems: BudgetItem[] = [
 // Penghuni
 export const residentTotals = { all: 0 };
 
+<<<<<<< Updated upstream
+=======
+export const residentTotals = { all: 0 };
+
+>>>>>>> Stashed changes
 export const residents: Resident[] = [];
 
 export const unitOptions = [
@@ -264,6 +269,11 @@ export function updateIuranPost(
   }
   return target;
 }
+<<<<<<< Updated upstream
+=======
+
+/* ======================= DATA & MUTASI PENGUMUMAN ======================= */
+>>>>>>> Stashed changes
 
 // Data & mutasi pengumuman
 export interface AnnouncementItem {
