@@ -25,6 +25,10 @@ export function LoginForm() {
       }}
       className="space-y-4"
     >
+<<<<<<< Updated upstream
+=======
+      {/* ─── Notifikasi Error dari Server / Autentikasi ─── */}
+>>>>>>> Stashed changes
       {state?.message && (
         <div className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs font-semibold text-red-600">
           {state.message}
