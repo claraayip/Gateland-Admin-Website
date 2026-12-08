@@ -1,3 +1,4 @@
+
 import { cn } from "@/lib/cn";
 
 export interface ChoiceOption {
@@ -12,6 +13,8 @@ interface ChoiceGroupProps {
   legend: string;
   options: ChoiceOption[];
   defaultValue: string;
+  value?: string;
+  onChange?: (value: string) => void;
   variant?: "chip" | "card";
   required?: boolean;
   columnsClassName?: string;
@@ -22,6 +25,8 @@ export function ChoiceGroup({
   legend,
   options,
   defaultValue,
+  value,
+  onChange,
   variant = "chip",
   required,
   columnsClassName = "sm:grid-cols-2",
@@ -39,7 +44,14 @@ export function ChoiceGroup({
           </span>
         )}
       </legend>
-      <div className={cn(variant === "chip" ? "flex flex-wrap gap-2" : cn("grid grid-cols-1 gap-3", columnsClassName))}>
+
+      <div
+        className={cn(
+          variant === "chip"
+            ? "flex flex-wrap gap-2"
+            : cn("grid grid-cols-1 gap-3", columnsClassName)
+        )}
+      >
         {options.map((option) => (
           <label
             key={option.value}
@@ -48,24 +60,45 @@ export function ChoiceGroup({
               selectedStyle,
               variant === "chip"
                 ? "rounded-full px-4 py-2 text-xs font-medium text-muted"
-                : "flex flex-col gap-0.5 rounded-xl p-4",
+                : "flex flex-col gap-0.5 rounded-xl p-4"
             )}
           >
+            
             <input
               type="radio"
               name={name}
               value={option.value}
-              defaultChecked={option.value === defaultValue}
+              {...(
+                value !== undefined
+                  ? {
+                      checked: option.value === value,
+                      onChange: () => onChange?.(option.value),
+                    }
+                  : {
+                      defaultChecked: option.value === defaultValue,
+                    }
+              )}
               required={required}
               className="sr-only"
             />
+
             {variant === "chip" ? (
               option.label
             ) : (
               <>
-                <span className="text-[11px] font-semibold tracking-wide text-muted uppercase">{option.label}</span>
-                {option.title && <span className="text-base font-bold text-ink">{option.title}</span>}
-                {option.description && <span className="text-xs text-muted">{option.description}</span>}
+                <span className="text-[11px] font-semibold tracking-wide text-muted uppercase">
+                  {option.label}
+                </span>
+                {option.title && (
+                  <span className="text-base font-bold text-ink">
+                    {option.title}
+                  </span>
+                )}
+                {option.description && (
+                  <span className="text-xs text-muted">
+                    {option.description}
+                  </span>
+                )}
               </>
             )}
           </label>
