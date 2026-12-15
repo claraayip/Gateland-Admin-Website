@@ -8,7 +8,6 @@ import {
   CreditCard,
   LayoutDashboard,
   LogOut,
-  Settings,
   User,
   Users,
   X,
@@ -27,7 +26,6 @@ const SIDEBAR_NAV = [
   { label: "Penghuni", href: "/penghuni", icon: Users },
   { label: "Iuran", href: "/iuran", icon: CreditCard },
   { label: "Laporan", href: "/laporan", icon: BarChart3 },
-  { label: "Pengaturan", href: "/pengaturan", icon: Settings },
 ];
 
 export function Sidebar({ mobileOpen, collapsed, onClose }: SidebarProps) {
@@ -126,7 +124,7 @@ export function Sidebar({ mobileOpen, collapsed, onClose }: SidebarProps) {
               <User className="size-5" />
             </div>
             <div className={cn("min-w-0 flex-1", collapsed && "lg:hidden")}>
-              <p className="truncate text-sm font-bold text-slate-900">Andi Putra Wijaya</p>
+              <p className="truncate text-sm font-bold text-slate-900">Admin Gateland</p>
               <p className="truncate text-xs text-slate-500">Pengelola</p>
             </div>
           </div>

@@ -11,7 +11,6 @@ export function middleware(request: NextRequest) {
     '/penghuni',
     '/iuran',
     '/laporan',
-    '/pengaturan',
     '/pengumuman',
   ];
 
@@ -38,8 +37,6 @@ export const config = {
     '/iuran',
     '/laporan/:path*',
     '/laporan',
-    '/pengaturan/:path*',
-    '/pengaturan',
     '/pengumuman/:path*',
     '/pengumuman',
   ],

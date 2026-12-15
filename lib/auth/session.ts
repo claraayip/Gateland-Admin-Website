@@ -28,7 +28,7 @@ function decodeJwtPayload(token: string): SessionUser | null {
 
     return {
       id: decoded.id ?? "admin",
-      name: decoded.name ?? "Bpk. Andi Putra Wijaya",
+      name: decoded.name ?? "Admin GateLand",
       email: decoded.email ?? "admin@gmail.com",
       role: decoded.role ?? "ADMIN",
     };

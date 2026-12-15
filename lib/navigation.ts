@@ -3,7 +3,6 @@ import {
   LayoutDashboard,
   Megaphone,
   Plus,
-  Settings,
   Users,
   Wallet,
   type LucideIcon,
@@ -20,7 +19,6 @@ export const NAV_ITEMS: NavItem[] = [
   { label: "Penghuni", href: "/penghuni", icon: Users },
   { label: "Iuran", href: "/iuran", icon: Wallet },
   { label: "Laporan", href: "/laporan", icon: FileText },
-  { label: "Pengaturan", href: "/pengaturan", icon: Settings },
 ];
 
 export function isActivePath(pathname: string, href: string): boolean {
