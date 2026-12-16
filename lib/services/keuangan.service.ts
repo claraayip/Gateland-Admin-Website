@@ -133,7 +133,7 @@ export async function getLiveIuranData(): Promise<LiveIuranData> {
     ]);
 
     const users = Array.isArray(usersRes.data)
-      ? usersRes.data.filter((u) => String(u.role).toUpperCase() !== "ADMIN")
+      ? usersRes.data.filter((u) => String(u.role).toUpperCase() === "USER")
       : [];
     registeredResidentsCount = users.length;
 
@@ -224,7 +224,7 @@ export async function getLiveLaporanData(): Promise<LiveLaporanData> {
     ]);
 
     const users = Array.isArray(usersRes.data)
-      ? usersRes.data.filter((u) => String(u.role).toUpperCase() !== "ADMIN")
+      ? usersRes.data.filter((u) => String(u.role).toUpperCase() === "USER")
       : [];
     registeredResidentsCount = users.length;
 

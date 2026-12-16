@@ -152,7 +152,7 @@ export async function getPenghuniData(forceRefresh = false): Promise<PenghuniPag
       try {
         const res = await apiFetch<BackendUser[]>("/api/users");
         if (res.data && Array.isArray(res.data) && res.data.length > 0) {
-          const residentUsers = res.data.filter((u) => String(u.role).toUpperCase() !== "ADMIN");
+          const residentUsers = res.data.filter((u) => String(u.role).toUpperCase() === "USER");
 
           const backendResidents: Resident[] = residentUsers.map((u) => {
             const dbId = Number(u.id);
@@ -183,7 +183,7 @@ export async function getPenghuniData(forceRefresh = false): Promise<PenghuniPag
             const ownershipLabel =
               u.ownershipType?.trim() ||
               u.occupancyStatus?.trim() ||
-              (u.role === "GUARD" ? "Petugas Cluster" : "Belum diisi");
+              "Belum diisi";
 
             return {
               id: `db-user-${u.id}`,
@@ -194,7 +194,7 @@ export async function getPenghuniData(forceRefresh = false): Promise<PenghuniPag
               block,
               number,
               memberCount: parsedFamilyCount,
-              memberSummary: u.familyCount?.trim() || (u.role === "GUARD" ? "Petugas Keamanan" : "Belum dilengkapi"),
+              memberSummary: u.familyCount?.trim() || "Belum dilengkapi",
               role: u.role,
               status: isVerified ? "aktif" : "baru_registrasi",
               payment: mapPaymentSummary(summary),
@@ -216,7 +216,7 @@ export async function getPenghuniData(forceRefresh = false): Promise<PenghuniPag
                 members: [
                   {
                     name: u.name,
-                    role: u.role === "GUARD" ? "Petugas Keamanan" : (u.occupancyStatus?.trim() || "Pemilik Akun / Warga"),
+                    role: u.occupancyStatus?.trim() || "Pemilik Akun / Warga",
                   },
                 ],
                 emergencyContact: {

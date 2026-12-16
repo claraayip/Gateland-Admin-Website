@@ -6,7 +6,6 @@ import { Check, ClipboardList, TrendingUp, Wallet } from "lucide-react";
 import { ActivityTimeline } from "./ActivityTimeline";
 import { AnnouncementHistoryCard } from "./AnnouncementHistoryCard";
 import { PaymentVerification, type Decision } from "./PaymentVerification";
-import { BudgetDistribution } from "./BudgetDistribution";
 import { formatRupiah, percentOf } from "@/lib/format";
 import type { ActivityItem, DashboardSummary, PendingPayment } from "@/lib/types";
 import type { AnnouncementItem } from "@/lib/data";
@@ -258,9 +257,6 @@ export function DashboardView({ summary, payments, activities, announcements, we
 
       {/* Riwayat Pengumuman Klaster */}
       <AnnouncementHistoryCard announcements={announcements} />
-
-      {/* Distribusi & Alokasi Anggaran Bulanan */}
-      <BudgetDistribution collected={summary.collected} period={summary.period} />
     </div>
   );
 }

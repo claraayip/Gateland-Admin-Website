@@ -35,25 +35,24 @@ export function AnnouncementHistoryCard({
   const list = announcements ?? [];
 
   const filteredAnnouncements = list.filter((item) => {
+    const cat = item.category.toLowerCase();
     if (activeTab === "semua") return true;
-    if (activeTab === "aktif") {
-      return (
-        item.categoryBadge.toLowerCase().includes("aktif") ||
-        item.categoryBadge.toLowerCase().includes("tersemat") ||
-        item.categoryBadge.toLowerCase().includes("baru") ||
-        item.categoryBadge.toLowerCase().includes("darurat")
-      );
-    }
     if (activeTab === "kegiatan") {
-      return (
-        item.category.toLowerCase().includes("kegiatan") ||
-        item.category.toLowerCase().includes("agenda")
-      );
+      return cat.includes("kegiatan") || cat.includes("agenda");
+    }
+    if (activeTab === "keamanan") {
+      return cat.includes("keamanan");
     }
     if (activeTab === "iuran") {
+      return cat.includes("iuran") || cat.includes("keuangan");
+    }
+    if (activeTab === "umum") {
       return (
-        item.category.toLowerCase().includes("iuran") ||
-        item.category.toLowerCase().includes("keuangan")
+        !cat.includes("kegiatan") &&
+        !cat.includes("agenda") &&
+        !cat.includes("keamanan") &&
+        !cat.includes("iuran") &&
+        !cat.includes("keuangan")
       );
     }
     return true;
@@ -156,9 +155,10 @@ export function AnnouncementHistoryCard({
       <div className="flex flex-wrap gap-2">
         {[
           { id: "semua", label: `Semua (${list.length})` },
-          { id: "aktif", label: "Aktif / Tersemat" },
           { id: "kegiatan", label: "Kegiatan" },
-          { id: "iuran", label: "Iuran & Fasum" },
+          { id: "keamanan", label: "Keamanan" },
+          { id: "iuran", label: "Iuran" },
+          { id: "umum", label: "Umum" },
         ].map((tab) => (
           <button
             key={tab.id}
@@ -349,11 +349,10 @@ export function AnnouncementHistoryCard({
                 onChange={(e) => setEditCategory(e.target.value)}
                 className="w-full rounded-xl border border-line px-3.5 py-2.5 text-xs text-ink focus:border-primary focus:outline-none"
               >
-                <option value="Kegiatan Warga">Kegiatan Warga</option>
+                <option value="Kegiatan">Kegiatan</option>
                 <option value="Keamanan">Keamanan</option>
-                <option value="Fasilitas">Fasilitas</option>
-                <option value="Iuran & Kas">Iuran & Kas</option>
-                <option value="Lainnya">Lainnya</option>
+                <option value="Iuran">Iuran</option>
+                <option value="Umum">Umum</option>
               </select>
             </div>
             <div>
