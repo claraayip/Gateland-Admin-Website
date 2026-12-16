@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PenghuniView } from "./components/PenghuniView";
 import { getPenghuniData } from "@/lib/services/penghuni.service";
-import { dashboardSummary, unitOptions } from "@/lib/data";
+import { unitOptions } from "@/lib/data";
+import { formatPeriodNow } from "@/lib/services/keuangan-helpers";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Manajemen Data Penghuni" };
@@ -14,7 +15,7 @@ async function PenghuniDataContainer() {
       initialResidents={data.residents}
       totalAll={data.totalAll}
       unitOptions={unitOptions}
-      period="November 2026"
+      period={formatPeriodNow()}
     />
   );
 }

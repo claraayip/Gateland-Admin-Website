@@ -2,6 +2,7 @@ import { apiFetch } from "@/lib/api";
 import { getOrSetCache, invalidateCacheByPrefix } from "@/lib/cache";
 import { currentUser, type AnnouncementItem } from "@/lib/data";
 import { formatRupiah } from "@/lib/format";
+import { formatPeriodNow } from "./keuangan-helpers";
 import type { ActivityItem, DashboardSummary, PendingPayment } from "@/lib/types";
 
 export interface DashboardRealtimeData {
@@ -93,7 +94,7 @@ export async function getDashboardData(forceRefresh = false): Promise<DashboardR
     "dashboard:summary",
     async () => {
       const summary: DashboardSummary = {
-        period: "November 2026",
+        period: formatPeriodNow(),
         collected: 0,
         target: 0,
         growthLabel: "Belum ada tagihan",

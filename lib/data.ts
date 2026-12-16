@@ -39,32 +39,32 @@ export const activities: ActivityItem[] = [];
 export const budgetItems: BudgetItem[] = [
   {
     id: "b1",
-    name: "Keamanan & Satpam Pos",
-    description: "Alokasi operasional keamanan gerbang & patroli",
+    name: "Keamanan Klaster",
+    description: "Operasional keamanan lingkungan",
     amount: 0,
     share: 45,
     tone: "primary",
-    statusLabel: "Proyeksi 45% Kas Masuk",
+    statusLabel: "45% Kas Masuk",
     statusTone: "green",
   },
   {
     id: "b2",
-    name: "Kebersihan & Angkut Sampah",
-    description: "Retribusi armada sampah & kebersihan lingkungan",
+    name: "Kebersihan Lingkungan",
+    description: "Pengangkutan sampah & kebersihan",
     amount: 0,
     share: 35,
     tone: "secondary",
-    statusLabel: "Proyeksi 35% Kas Masuk",
+    statusLabel: "35% Kas Masuk",
     statusTone: "purple",
   },
   {
     id: "b3",
-    name: "Dana Sosial & Perawatan",
-    description: "Perawatan fasilitas umum & dana cadangan klaster",
+    name: "Dana Sosial & Fasilitas",
+    description: "Perawatan fasilitas & dana cadangan",
     amount: 0,
     share: 20,
     tone: "rose",
-    statusLabel: "Proyeksi 20% Kas Masuk",
+    statusLabel: "20% Kas Masuk",
     statusTone: "pink",
   },
 ];
@@ -88,90 +88,26 @@ export const iuranSummary = {
   totalKK: 0,
 };
 
-export const iuranPosts: IuranPost[] = [
-  {
-    id: "i1", title: "Iuran Kebersihan & Pengangkutan Sampah", icon: "trash", accent: "indigo",
-    description: "Pengangkutan rutin oleh petugas kebersihan, perawatan tempat sampah klaster & sanitasi gorong-gorong.",
-    badges: [{ label: "Wajib", tone: "indigo" }, { label: "Aktif", tone: "green" }],
-    price: 50_000, priceUnit: "/ bulan / penghuni", active: true,
-    details: [
-      { label: "Sasaran Tagihan", value: "0 Penghuni" },
-      { label: "Jatuh Tempo", value: "Sesuai Batas Waktu" },
-      { label: "Terkumpul Bln Ini", value: "0 / 0 Penghuni (0%)", positive: false },
-      { label: "Metode Bayar", value: "QRIS / Transfer" },
-    ],
-    actions: [{ label: "Edit Tarif", icon: "edit" }, { label: "Rincian", icon: "eye" }],
-  },
-  {
-    id: "i2", title: "Iuran Keamanan & Portal Barrier Gate 24 Jam", icon: "shield", accent: "indigo",
-    description: "Operasional petugas keamanan regu siang & malam serta pemeliharaan kamera CCTV klaster.",
-    badges: [{ label: "Wajib Hunian", tone: "indigo" }, { label: "Aktif", tone: "green" }],
-    price: 100_000, priceUnit: "/ bulan / unit", active: true,
-    details: [
-      { label: "Sasaran Tagihan", value: "0 Penghuni" },
-      { label: "Jatuh Tempo", value: "Sesuai Batas Waktu" },
-      { label: "Terkumpul Bln Ini", value: "0 / 0 Penghuni (0%)", positive: false },
-      { label: "Metode Bayar", value: "QRIS / Transfer" },
-    ],
-    actions: [{ label: "Edit Tarif", icon: "edit" }, { label: "Rincian", icon: "eye" }],
-  },
-  {
-    id: "i3", title: "Iuran Kas & Sosial Paguyuban", icon: "users", accent: "indigo",
-    description: "Dana darurat sosial warga, santunan, rapat warga berkala & konsumsi kegiatan lingkungan.",
-    badges: [{ label: "Wajib", tone: "indigo" }, { label: "Aktif", tone: "green" }],
-    price: 25_000, priceUnit: "/ bulan / penghuni", active: true,
-    details: [
-      { label: "Sasaran Tagihan", value: "0 Penghuni" },
-      { label: "Jatuh Tempo", value: "Sesuai Batas Waktu" },
-      { label: "Terkumpul Bln Ini", value: "0 / 0 Penghuni (0%)", positive: false },
-      { label: "Kas Cadangan", value: "Rp 0" },
-    ],
-    actions: [{ label: "Edit Tarif", icon: "edit" }, { label: "Rincian", icon: "eye" }],
-  },
-];
+export const iuranPosts: IuranPost[] = [];
 
 // Laporan
 export const laporanSummary = {
-  period: "November 2026",
+  period: "Periode Berjalan",
   cashIn: 0,
   allocations: 0,
   cashBalance: 0,
 };
 
-export const allocationBreakdown = [
-  {
-    id: "al-sample",
-    name: "Contoh: Keamanan & Pos Satpam 24 Jam",
-    description: "Contoh alokasi beban operasional keamanan gerbang & patroli (belum ada beban kas terealisasi).",
-    amount: 0,
-  },
-];
+export const allocationBreakdown: {
+  id: string;
+  name: string;
+  description: string;
+  amount: number;
+}[] = [];
 
-export const posRealizations: PosRealization[] = [
-  {
-    id: "x-sample",
-    name: "Contoh: Kebersihan & Keamanan Lingkungan",
-    tariffLabel: "0 Penghuni (Rp 175rb/penghuni)",
-    target: 0,
-    collected: 0,
-    paidKK: 0,
-    totalKK: 0,
-    statusLabel: "Contoh Pos (Belum Ada Tagihan)",
-    statusTone: "gray",
-  },
-];
+export const posRealizations: PosRealization[] = [];
 
-export const transactions: Transaction[] = [
-  {
-    id: "CONTOH/2026/11/001",
-    date: "Contoh • Nov 2026",
-    description: "Contoh entri mutasi kas masuk / beban operasional Cluster GateLand",
-    post: "Contoh Format Mutasi",
-    account: "Kas Cluster GateLand",
-    amount: 0,
-    verification: "Contoh Data",
-  },
-];
+export const transactions: Transaction[] = [];
 
 // Helper mutasi data iuran
 export function addIuranPost(newPostData: {

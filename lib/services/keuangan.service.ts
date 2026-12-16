@@ -1,5 +1,5 @@
 import { apiFetch } from "@/lib/api";
-import { iuranPosts, formatPeriodNow } from "./keuangan-helpers";
+import { formatPeriodNow } from "./keuangan-helpers";
 import type { IuranPost, PosRealization, Transaction } from "@/lib/types";
 
 interface BackendUserRow {
@@ -14,6 +14,7 @@ interface BackendBillRow {
   residentName: string;
   unit: string;
   month: string;
+  description?: string | null;
   amount: number;
   status: "UNPAID" | "PAID" | string;
   dueDate?: string | null;
@@ -62,9 +63,59 @@ export interface LiveLaporanData {
   cashIn: number;
   allocations: number;
   cashBalance: number;
-  allocationItems: Array<{ id: string; name: string; description: string; amount: number; isExample?: boolean }>;
   realizations: PosRealization[];
   transactions: Transaction[];
+}
+
+// kelompokkan tagihan riil dari database berdasarkan nama bulan/tagihan & nominal
+function groupBillsByPost(bills: BackendBillRow[]) {
+  const groups = new Map<
+    string,
+    {
+      title: string;
+      description: string | null;
+      amount: number;
+      dueDate: string | null;
+      totalCount: number;
+      paidCount: number;
+      targetSum: number;
+      collectedSum: number;
+    }
+  >();
+
+  for (const bill of bills) {
+    const key = `${bill.month}::${bill.amount}`;
+    const existing = groups.get(key);
+    const isPaid = bill.status === "PAID";
+
+    if (existing) {
+      existing.totalCount += 1;
+      existing.targetSum += bill.amount;
+      if (isPaid) {
+        existing.paidCount += 1;
+        existing.collectedSum += bill.amount;
+      }
+      if (!existing.description && bill.description) {
+        existing.description = bill.description;
+      }
+      if (!existing.dueDate && bill.dueDate) {
+        existing.dueDate = bill.dueDate;
+      }
+    } else {
+      groups.set(key, {
+        title: bill.month,
+        description: bill.description ?? null,
+        amount: bill.amount,
+        dueDate: bill.dueDate ?? null,
+        totalCount: 1,
+        paidCount: isPaid ? 1 : 0,
+        targetSum: bill.amount,
+        collectedSum: isPaid ? bill.amount : 0,
+      });
+    }
+  }
+
+  return Array.from(groups.entries());
 }
 
 export async function getLiveIuranData(): Promise<LiveIuranData> {
@@ -93,44 +144,53 @@ export async function getLiveIuranData(): Promise<LiveIuranData> {
     const summary = paymentsRes.data?.summary;
     periodCollected = summary?.totalCollected ?? 0;
 
-    const paidCount = bills.filter((b) => b.status === "PAID").length;
-    const paidPercent = registeredResidentsCount > 0 && hasBills
-      ? Math.round((paidCount / registeredResidentsCount) * 100)
-      : 0;
+    const groupedBills = groupBillsByPost(bills);
+    const posts: IuranPost[] = groupedBills.map(([key, group], index) => {
+      const pct = group.totalCount > 0 ? Math.round((group.paidCount / group.totalCount) * 100) : 0;
+      const allPaid = group.paidCount >= group.totalCount && group.totalCount > 0;
 
-    const posts: IuranPost[] = iuranPosts.map((post) => ({
-      ...post,
-      priceUnit: post.priceUnit.replace(/KK/gi, "penghuni"),
-      details: [
-        {
-          label: "Sasaran Tagihan",
-          value: `${registeredResidentsCount} Penghuni Terdaftar`,
-        },
-        {
-          label: "Jatuh Tempo",
-          value: hasBills ? (bills[0]?.dueDate || "Sesuai jadwal tagihan") : "Belum diterbitkan",
-        },
-        {
-          label: "Terkumpul Bln Ini",
-          value: hasBills
-            ? `${paidCount} / ${registeredResidentsCount} Penghuni (${paidPercent}%)`
-            : `0 / ${registeredResidentsCount} Penghuni (0%)`,
-          positive: hasBills && paidCount > 0,
-        },
-        {
-          label: "Metode Bayar",
-          value: "QRIS / Transfer",
-        },
-      ],
-    }));
+      return {
+        id: `bill-post-${index}-${key}`,
+        title: group.title,
+        icon: "shield",
+        accent: "indigo",
+        description: group.description || "Tagihan iuran warga Cluster GateLand.",
+        badges: [
+          { label: "Tagihan Aktif", tone: "indigo" },
+          { label: allPaid ? "Lunas" : "Berjalan", tone: allPaid ? "green" : "gray" },
+        ],
+        price: group.amount,
+        priceUnit: "/ penghuni",
+        details: [
+          {
+            label: "Sasaran Tagihan",
+            value: `${group.totalCount} Penghuni`,
+          },
+          {
+            label: "Jatuh Tempo",
+            value: group.dueDate || "Sesuai jadwal",
+          },
+          {
+            label: "Terkumpul",
+            value: `${group.paidCount} / ${group.totalCount} Penghuni (${pct}%)`,
+            positive: group.paidCount > 0,
+          },
+          {
+            label: "Metode Bayar",
+            value: "QRIS / Transfer",
+          },
+        ],
+        actions: [{ label: "Rincian", icon: "eye" }],
+      };
+    });
 
     return {
       period,
       registeredResidentsCount,
       periodTarget,
       periodCollected,
-      mandatoryPostsCount: hasBills ? posts.filter((p) => p.accent === "indigo").length : 0,
-      incidentalPostsCount: hasBills ? posts.filter((p) => p.accent === "rose").length : 0,
+      mandatoryPostsCount: posts.length,
+      incidentalPostsCount: 0,
       hasBills,
       posts,
     };
@@ -143,7 +203,7 @@ export async function getLiveIuranData(): Promise<LiveIuranData> {
       mandatoryPostsCount: 0,
       incidentalPostsCount: 0,
       hasBills: false,
-      posts: iuranPosts,
+      posts: [],
     };
   }
 }
@@ -173,97 +233,37 @@ export async function getLiveLaporanData(): Promise<LiveLaporanData> {
     const settledTx = paymentList.filter((t) => t.status === "SETTLEMENT");
     cashIn = settledTx.reduce((sum, t) => sum + t.amount, 0);
 
-    // Jika ada tagihan riil di DB, tampilkan rekap riil; + tetap sisakan 1 contoh di bawahnya sesuai permintaan
-    if (bills.length > 0) {
-      const targetSum = bills.reduce((sum, b) => sum + b.amount, 0);
-      const paidBills = bills.filter((b) => b.status === "PAID");
-      const collectedSum = paidBills.reduce((sum, b) => sum + b.amount, 0);
-      const pct = targetSum > 0 ? Math.round((collectedSum / targetSum) * 100) : 0;
-      realizations.push({
-        id: "real-active",
-        name: "Iuran Warga Periode Berjalan",
-        tariffLabel: `${bills.length} Tagihan (${registeredResidentsCount} Penghuni)`,
-        target: targetSum,
-        collected: collectedSum,
-        paidKK: paidBills.length,
-        totalKK: bills.length,
+    // rekap realisasi murni dari tagihan yang benar-benar ada di database
+    const groupedBills = groupBillsByPost(bills);
+    realizations = groupedBills.map(([key, g], idx) => {
+      const pct = g.targetSum > 0 ? Math.round((g.collectedSum / g.targetSum) * 100) : 0;
+      return {
+        id: `real-${idx}-${key}`,
+        name: g.title,
+        tariffLabel: `${g.totalCount} Tagihan`,
+        target: g.targetSum,
+        collected: g.collectedSum,
+        paidKK: g.paidCount,
+        totalKK: g.totalCount,
         statusLabel: `${pct}% Terealisasi`,
         statusTone: pct >= 100 ? "green" : "indigo",
-      });
-    }
-
-    // Sisakan 1 contoh baris di Rekapitulasi Target vs Realisasi per Pos Iuran
-    realizations.push({
-      id: "contoh-pos-1",
-      name: "Contoh: Iuran Kebersihan & Keamanan Klaster",
-      tariffLabel: `${registeredResidentsCount} Penghuni (Rp 175rb/penghuni)`,
-      target: 0,
-      collected: 0,
-      paidKK: 0,
-      totalKK: registeredResidentsCount,
-      statusLabel: "Contoh Pos (Belum Ada Tagihan)",
-      statusTone: "gray",
+      };
     });
 
-    // Mutasi kas riil dari transaksi SETTLEMENT + sisakan 1 contoh entri di bawahnya
-    const realTransactions: Transaction[] = settledTx.map((t) => ({
+    // mutasi kas murni dari transaksi lunas di database
+    transactions = settledTx.map((t) => ({
       id: t.id,
       date: t.submittedAgo.replace(/^Lunas\s*•\s*/i, ""),
-      description: `Pembayaran iuran dari ${t.residentName} (${t.unit})`,
-      post: t.postName || "Iuran Warga GateLand",
+      description: `Pembayaran ${t.residentName} (${t.unit})`,
+      post: t.postName || "Iuran Warga",
       account: t.channel,
       amount: t.amount,
-      verification: "Lunas Terverifikasi",
+      verification: "Lunas",
     }));
-
-    const exampleTransaction: Transaction = {
-      id: "CONTOH/2026/11/001",
-      date: "Contoh • Nov 2026",
-      description: "Contoh: Penerimaan / alokasi kas operasional Cluster GateLand",
-      post: "Contoh Format Mutasi",
-      account: "Kas Cluster GateLand",
-      amount: 0,
-      verification: "Contoh Data",
-    };
-
-    transactions = [...realTransactions, exampleTransaction];
   } catch {
-    realizations = [
-      {
-        id: "contoh-pos-1",
-        name: "Contoh: Iuran Kebersihan & Keamanan Klaster",
-        tariffLabel: "0 Penghuni (Rp 175rb/penghuni)",
-        target: 0,
-        collected: 0,
-        paidKK: 0,
-        totalKK: 0,
-        statusLabel: "Contoh Pos (Belum Ada Tagihan)",
-        statusTone: "gray",
-      },
-    ];
-    transactions = [
-      {
-        id: "CONTOH/2026/11/001",
-        date: "Contoh • Nov 2026",
-        description: "Contoh: Penerimaan / alokasi kas operasional Cluster GateLand",
-        post: "Contoh Format Mutasi",
-        account: "Kas Cluster GateLand",
-        amount: 0,
-        verification: "Contoh Data",
-      },
-    ];
+    realizations = [];
+    transactions = [];
   }
-
-  // Sisakan 1 contoh distribusi beban & alokasi sesuai keadaan saat ini
-  const allocationItems = [
-    {
-      id: "contoh-alokasi-1",
-      name: "Contoh: Keamanan & Kebersihan Cluster GateLand",
-      description: "Contoh format distribusi beban kas bulanan (saat ini belum ada beban kas yang dikeluarkan).",
-      amount: 0,
-      isExample: true,
-    },
-  ];
 
   return {
     period,
@@ -271,9 +271,7 @@ export async function getLiveLaporanData(): Promise<LiveLaporanData> {
     cashIn,
     allocations,
     cashBalance: cashIn - allocations,
-    allocationItems,
     realizations,
     transactions,
   };
 }
-

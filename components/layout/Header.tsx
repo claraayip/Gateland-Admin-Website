@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Megaphone, Menu, PanelLeftClose, PanelLeftOpen, Plus, Search, User } from "lucide-react";
+import { Megaphone, Menu, PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { getHeaderAction } from "@/lib/navigation";
 import { Modal } from "@/components/ui/Modal";
@@ -56,24 +56,8 @@ export function Header({
           {collapsed ? <PanelLeftOpen className="size-5" /> : <PanelLeftClose className="size-5" />}
         </button>
 
-        {/* Search Input */}
-        <form
-          role="search"
-          onSubmit={(event) => event.preventDefault()}
-          className="relative min-w-0 max-w-xl flex-1"
-        >
-          <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-400" />
-          <input
-            type="search"
-            aria-label="Cari"
-            placeholder="Cari data warga, unit kavling, bukti iuran..."
-            className="w-full rounded-xl bg-[#F1F3FD] border-0 py-2.5 pr-4 pl-10 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#050C9C]/20 transition"
-          />
-        </form>
-
-        {/* Action Button & Profile */}
-        <div className="ml-auto flex items-center gap-4">
-          {/* Tombol popup modal dengan 1 ikon saja */}
+        {/* Tombol aksi cepat */}
+        <div className="ml-auto flex items-center gap-3">
           <button
             type="button"
             onClick={() => setModalOpen(true)}
@@ -82,21 +66,10 @@ export function Header({
             <ActionIcon className="size-4" aria-hidden="true" />
             <span>{action.label}</span>
           </button>
-
-          {/* User Info */}
-          <div className="flex items-center gap-2.5">
-            <div className="hidden text-right leading-tight sm:block">
-              <p className="text-xs font-bold text-slate-900">Admin Aktif</p>
-              <p className="text-[11px] text-slate-500">Cluster GateLand</p>
-            </div>
-            <div className="size-9 rounded-full bg-[#050C9C] text-white flex items-center justify-center font-bold">
-              <User className="size-4" />
-            </div>
-          </div>
         </div>
       </header>
 
-      {/* Pop-up Modal dengan backdrop blur untuk Buat Iuran / Buat Pengumuman */}
+      {/* Pop-up modal Buat Iuran / Buat Pengumuman */}
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
@@ -104,8 +77,8 @@ export function Header({
         title={isIuranAction ? "Buat Iuran Baru" : "Buat Pengumuman Baru"}
         description={
           isIuranAction
-            ? "Terbitkan skema tagihan iuran baru untuk seluruh warga atau blok tertentu di Cluster GateLand."
-            : "Terbitkan pengumuman atau agenda terbaru untuk seluruh warga Cluster GateLand."
+            ? "Terbitkan tagihan iuran baru untuk warga Cluster GateLand."
+            : "Terbitkan pengumuman terbaru untuk warga Cluster GateLand."
         }
         icon={isIuranAction ? <Plus className="size-5" aria-hidden="true" /> : <Megaphone className="size-5" aria-hidden="true" />}
       >

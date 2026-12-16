@@ -71,7 +71,7 @@ export default function LoginPage() {
           </div>
           <div className="mt-20 text-left sm:mt-24">
             <h1 className="text-2xl font-bold leading-snug tracking-tight text-white sm:text-[28px]">Sistem Informasi Manajemen<br />Cluster Terpadu</h1>
-            <p className="mt-3.5 max-w-sm text-xs leading-relaxed text-slate-300/80 sm:max-w-md">Platform operasional aman, transparan, dan realtime untuk pengawasan gerbang RFID, iuran berkala, serta pelayanan warga.</p>
+            <p className="mt-3.5 max-w-sm text-xs leading-relaxed text-slate-300/80 sm:max-w-md">Platform pengelolaan data penghuni, tagihan iuran, pembayaran, dan pengumuman warga secara terpadu.</p>
           </div>
         </div>
       </section>
@@ -79,7 +79,7 @@ export default function LoginPage() {
         <div className="mx-auto w-full max-w-md">
           <div className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-[#F0F2FD] px-3.5 py-1 text-xs font-medium text-[#4F5ED3]"><span>🛡️</span><span>Portal Resmi Pengelola</span></div>
           <h2 className="mb-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Masuk ke Akun Admin</h2>
-          <p className="mb-8 text-xs leading-relaxed text-slate-500 sm:text-[13px]">Gunakan kredensial pengelola resmi Anda untuk mengelola kas, perizinan, dan gerbang klaster.</p>
+          <p className="mb-8 text-xs leading-relaxed text-slate-500 sm:text-[13px]">Masuk menggunakan akun admin untuk mengelola penghuni, iuran, dan pengumuman.</p>
           <LoginForm action={loginAdminAction} />
         </div>
       </section>

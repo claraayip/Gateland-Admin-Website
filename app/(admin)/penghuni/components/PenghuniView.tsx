@@ -384,7 +384,7 @@ export function PenghuniView({ initialResidents, totalAll, unitOptions, period }
           </>
         }
         title="Manajemen Data Penghuni"
-        description="Kelola direktori warga, status kependudukan dan pembayaran, verifikasi akun registrasi, dan akses administrasi Cluster GateLand."
+        description="Kelola data warga, status pembayaran, dan verifikasi akun Cluster GateLand."
         actions={
           <>
             <Button

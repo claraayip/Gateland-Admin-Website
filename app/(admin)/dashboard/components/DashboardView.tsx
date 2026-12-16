@@ -103,8 +103,8 @@ export function DashboardView({ summary, payments, activities, announcements, we
       <section className="rounded-2xl bg-gradient-to-r from-[#0d096b] via-[#100a78] to-[#3a3782] px-7 py-7 text-white shadow-sm sm:px-9">
         <h1 className="mb-2 text-2xl font-bold tracking-tight sm:text-[26px]">Selamat Datang Kembali, {welcomeName}</h1>
         <p className="max-w-[950px] text-xs leading-relaxed text-slate-200">
-          Ringkasan operasional pengelola <strong>{location}</strong> periode <strong>{summary.period}</strong>. Pantau
-          penghuni terdaftar, status tagihan &amp; konfirmasi pembayaran warga, serta informasi lingkungan secara terpadu.
+          Ringkasan operasional <strong>{location}</strong> periode <strong>{summary.period}</strong>. Pantau
+          penghuni, status tagihan, konfirmasi pembayaran, dan pengumuman warga.
         </p>
       </section>
 
